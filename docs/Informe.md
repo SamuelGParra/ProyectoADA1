@@ -563,7 +563,6 @@ El costo es mayor complejidad de código y más memoria (un nodo en el árbol y 
 - **Orden de los IDs.** Como el ID se normaliza como texto, `listar_por_id` los ordena alfabéticamente (`"10"` antes que `"2"`), salvo que se usen IDs con relleno de ceros. Comprobado con las claves 2, 10, 1 y 9: el listado entrega `['1', '10', '2', '9']`.
 - **Historial sin límite.** La pila crece con cada cambio de estado (ver sección 6).
 
-> **[PENDIENTE — equipo]** Decidir el punto del orden de los IDs antes de entregar. El menú y el CSV ya obligan a que el ID sea un entero positivo, así que el usuario espera ver 2 antes que 10; si se mantiene el texto, el informe debe presentarlo como limitación conocida (como está arriba). Si lo corrigen en el código, eliminen este punto y actualicen `README.md`.
 
 ---
 
@@ -572,8 +571,6 @@ El costo es mayor complejidad de código y más memoria (un nodo en el árbol y 
 Todo uso de IA que contribuyó al diseño, escritura, depuración o documentación se declara aquí con la herramienta utilizada, el propósito y los aportes revisados, modificados o descartados, tal como exige el enunciado (sección 5). Los integrantes verificaron la corrección de las sugerencias; una respuesta de IA no demuestra que el programa sea correcto.
 
 ### 9.1 Samuel — árbol rojinegro
-
-> **[BORRADOR — Samuel debe verificarlo y corregirlo]** Las filas de Claude fueron reconstruidas a partir de las conversaciones; corrijan cada una con lo que realmente ocurrió. Los datos de Copilot los debe completar Samuel: el enunciado exige indicar qué aportes se revisaron, modificaron o descartaron.
 
 **Herramienta 1: Claude (Anthropic).**
 
