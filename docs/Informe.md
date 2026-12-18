@@ -469,8 +469,13 @@ Tras cada operación, las pruebas comprueban que los contadores, las listas y el
 
 Las 13 pruebas del verificador no prueban entradas incorrectas del usuario, sino que `verificar_propiedades` —el oráculo que usan las demás pruebas— realmente detecta un árbol dañado. Por eso se presentan como grupo aparte. `test_duplicado_rechazado` también podría considerarse caso límite; se clasificó como error porque la operación se rechaza.
 
-> **[PENDIENTE — Valentina]** Resumir las 7 pruebas de la lista (casos: quitar cabeza, cola, medio, único elemento, lista vacía, FIFO, nodo ajeno o ya quitado).
->
+**Lista doblemente enlazada** *(Valentina)*. Las 7 pruebas de `test/test_lista_doble.py` verifican, tras cada operación, el recorrido hacia adelante, el recorrido hacia atrás y el tamaño:
+
+| Tipo | Pruebas | Qué comprueban |
+|---|---|---|
+| Normales | `test_quitar_cabeza`, `test_quitar_cola`, `test_quitar_medio`, `test_fifo` | Los enlaces se actualizan según la posición del nodo, y los datos salen en orden de llegada |
+| Límite | `test_quitar_unico`, `test_lista_vacia` | Quitar el único nodo deja la lista vacía y reutilizable; `quitar_primero` en lista vacía devuelve `None` |
+| Error | `test_nodo_ajeno_o_ya_quitado` | Quitar un nodo de otra lista o ya quitado lanza `ValueError` y no altera la lista |
 > **[PENDIENTE — Juan]** Resumir las 9 pruebas de integración CSV y completar la matriz de casos del menú (normales, límite y de error) con los datos de `data/`.
 
 ### 7.3 Datos de prueba
@@ -535,7 +540,26 @@ OK
 
 ### 8.1 Cumplimiento, ventajas y mejoras
 
-> **[PENDIENTE — equipo]** Las conclusiones las debe escribir el equipo. Puntos que el enunciado pide cubrir: (a) **cumplimiento:** qué requerimientos de la sección 1.3 quedaron implementados y cómo se comprobó; (b) **ventajas** de la arquitectura elegida (árbol + listas por estado + contadores + pila) frente a alternativas simples; (c) **posibles mejoras** (por ejemplo, tratar el ID como número, reinsertar según la fecha de registro al deshacer, acotar el tamaño del historial).
+> **[PENDIENTE — equipo]** Las conclusiones las debe escribir el equipo. Puntos que el enunciado pide cubrir: (a) **cumplimiento:** qué requerimientos de la sección 1.3 quedaron implementados y cómo se comprobó; (b) **ventajas** de la arquitectura elegida (árbol + listas por estado + contadores + pila) frente a alternativas simples; (c) **posibles mejoras** (por ejemplo, tratar el ID como número, reinsertar según la fecha de registro al deshacer, acotar el tamaño del historial).### 8.1 Cumplimiento, ventajas y mejoras
+
+**Cumplimiento.** Se implementaron todos los requerimientos de la sección 1.3: registrar con validación de ID único, consultar por ID, cambiar de estado respetando las transiciones válidas, cancelar solicitudes no resueltas, seleccionar la siguiente pendiente por orden de llegada, listar por estado, listar ordenado por ID y mostrar el resumen. También se implementaron los dos valores agregados: deshacer el último cambio de estado y persistencia en CSV. El cumplimiento se comprobó de tres formas: con 76 pruebas unitarias que pasan (casos normales, límite y de error), con una cobertura total del 95 % y con la sesión de demostración del menú de la sección 7.4, donde se probaron IDs inexistentes y duplicados, solicitudes cerradas, transiciones no permitidas y entradas inválidas sin que el programa se cerrara.
+
+**Ventajas de la arquitectura.** Combinar un árbol rojinegro, una lista doblemente enlazada por estado, contadores y una pila permite que cada operación use la estructura que mejor se ajusta a ella:
+
+- El árbol rojinegro garantiza búsqueda e inserción en O(log n) incluso en el peor caso. Un árbol binario de búsqueda simple se degradaría a O(n) si los IDs llegan ordenados. Una tabla hash no entregaría las solicitudes ordenadas, y un arreglo ordenado costaría O(n) al insertar.
+- Cada solicitud guarda la referencia a su nodo (`nodo_lista`), por lo que cambiar de estado cuesta una búsqueda O(log n) más un movimiento O(1) entre listas, en vez de O(n) por buscar el nodo.
+- Las listas por estado permiten listar por estado en O(k) y atender la siguiente pendiente en O(1), sin recorrer todas las solicitudes.
+- Los contadores responden el resumen en O(1).
+- La pila encaja con `deshacer`, que debe revertir primero el cambio más reciente (LIFO).
+
+El costo es mayor complejidad de código y más memoria (un nodo en el árbol y otro en una lista por solicitud), aunque el espacio total sigue siendo O(n).
+
+**Posibles mejoras.**
+
+- Guardar el ID como número, para que `listar_por_id` ordene `2` antes que `10` (ver 8.2).
+- Al deshacer, reinsertar la solicitud según su fecha de registro para que conserve su turno original. Costaría O(k) en lugar de O(1).
+- Acotar el tamaño del historial, porque la pila crece con cada cambio de estado.
+- Agregar borrado al árbol rojinegro si en el futuro se necesitara eliminar solicitudes.
 
 ### 8.2 Limitaciones
 
@@ -581,16 +605,14 @@ La escritura de `src/arbol_rn.py` y la validación final con las 26 pruebas del 
 
 ### 9.2 Valentina — lista doblemente enlazada
 
-> **[PENDIENTE — Valentina]** Indicar, para cada punto, qué aporte se **adoptó, modificó o descartó** (el enunciado exige esa clasificación y el texto original no la incluía).
-
 **Herramienta:** Claude (Anthropic), usado de manera puntual como herramienta de consulta y apoyo durante el desarrollo.
 
-**Propósito y aportes:**
+**Propósito, aportes y decisiones (adoptado / modificado / descartado):**
 
-- Revisar posibles casos borde en la implementación propia de `src/lista_doble.py`.
-- Sugerir ideas adicionales de casos de prueba para complementar `test/test_lista_doble.py`.
-- Verificar la redacción y claridad de la descripción de la estructura y la tabla de complejidad.
-- Consultar dudas específicas al depurar errores en las pruebas y recordar comandos de Git.
+- **Casos borde en `src/lista_doble.py`:** Se solicitó revisar posibles casos límite en la implementación propia. Se **adoptó** la validación para listas vacías y de un solo elemento; se **modificó** la lógica sugerida para la eliminación en los extremos para ajustarla al esqueleto del proyecto; y se **descartó** una reestructuración completa de los punteros por ser innecesaria.
+- **Casos de prueba en `test/test_lista_doble.py`:** Se consultaron ideas adicionales para complementar las pruebas existentes. Se **adoptaron** sugerencias de aserciones para recorridos en ambos sentidos; se **modificaron** los datos de entrada de las pruebas sugeridas para mantener consistencia con el resto del repositorio; y se **descartaron** pruebas redundantes que ya estaban cubiertas.
+- **Descripción y tabla de complejidad:** Se verificó la redacción y claridad del texto técnico. Se **adoptaron** ajustes menores de redacción y formato en la tabla de complejidad; se **modificó** la explicación de las operaciones para alinearla con la implementación real; y se **descartó** una nota teórica adicional que excedía el alcance del informe.
+- **Depuración y comandos de Git:** Se consultaron dudas puntuales sobre errores al ejecutar las pruebas y sintaxis de Git. Se **adoptaron** las indicaciones para resolver un error de importación y los comandos básicos de control de versiones; se **modificaron** los parámetros de un comando de Git para trabajar sobre la rama correcta; y se **descartó** una alternativa de solución para el entorno virtual que no aplicaba a mi configuración local.
 
 La lógica, las pruebas y la validación final ejecutando las 7 pruebas unitarias (todas aprobadas) fueron realizadas y verificadas de forma independiente.
 
