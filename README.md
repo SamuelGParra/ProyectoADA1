@@ -26,10 +26,8 @@ ProyectoADA1/
 │   ├── solicitudes_demo.csv     # 4 registros válidos (incluye coma entre comillas)
 │   ├── solo_encabezado.csv      # Caso límite: 0 registros
 │   ├── solicitudes_errores.csv  # 5 filas inválidas + 1 fila válida (id=108)
-│   └── x.csv                    # Caso de error: archivo vacío (0 bytes)
 ├── docs/
-│   ├── Informe.md               # Fuente del informe final (exportar a PDF)
-│   └── Uso_IA.md                # Declaración de uso de IA del equipo
+│   ├── Informe.md               # Fuente del informe final + declaracion de IA incluida (exportar a PDF)
 ├── src/
 │   ├── __init__.py
 │   ├── arbol_rn.py              # Árbol rojinegro (sin borrado)
