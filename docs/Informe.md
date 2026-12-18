@@ -624,7 +624,7 @@ OK
 ### Opción 4
 ![Opción 4](imagenes/image-6.png)
 
-### Opción 3 (de nuevo)
+### Opción 3 
 ![Opción 3, segunda vez](imagenes/image-7.png)
 
 ### Opción 2
@@ -633,12 +633,21 @@ OK
 ### Opción 9
 ![Opción 9](imagenes/image-9.png)
 
-### Opción 8 (de nuevo)
+### Opción 8 
 ![Opción 8, segunda vez](imagenes/image-10.png)
 
-### Opción 10 (salir)
+### Opción 10 
+![Opción 10, segunda vez](imagenes/image-11.png)
 
-> **[PENDIENTE — Juan]** Reemplazar o complementar la sesión de arriba con capturas de pantalla reales del equipo ejecutando el programa, y pegar la salida de su propia ejecución de la suite.
+### Opción 1
+![Opción 1](imagenes/image-12.png)
+
+### Opción 2
+![Opción 2, segunda vez](imagenes/image-13.png)
+
+### Opción 0
+![Opción 0](imagenes/image-14.png)
+
 
 ---
 
