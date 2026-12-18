@@ -6,10 +6,10 @@ Universidad del Valle, Sede Tuluá · Facultad de Ingeniería · Período agosto
 
 | Integrante | Módulo principal |
 |---|---|
-| Samuel | Árbol rojinegro por ID |
-| Valentina | Lista doblemente enlazada |
-| Scarllys | Modelo `Solicitud`, estados, errores, pila y gestor |
-| Juan | Menú de consola, CSV, datos de prueba, README e integración |
+| Samuel Garcia Parra - 2459476 | Árbol rojinegro por ID |
+| Valentina Betancourt Caicedo - 2459411 | Lista doblemente enlazada |
+| Scarllys Vallecilla Caicedo - 2459608 | Modelo `Solicitud`, estados, errores, pila y gestor |
+| Juan Sebastián Navarrete Rada - 2459562 | Menú de consola, CSV, datos de prueba, README e integración |
 
 **Lenguaje:** Python (versión y dependencias en `README.md`). **Dependencias externas:** ninguna.
 
