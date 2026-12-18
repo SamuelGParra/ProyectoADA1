@@ -13,8 +13,6 @@ Universidad del Valle, Sede Tuluá · Facultad de Ingeniería · Período agosto
 
 **Lenguaje:** Python (versión y dependencias en `README.md`). **Dependencias externas:** ninguna.
 
-> **Nota para el equipo (borrar antes de exportar a PDF).** Los bloques que dicen **[PENDIENTE — …]** son lo que falta escribir y los debe redactar el responsable indicado: el enunciado exige que el análisis, las decisiones de diseño y las conclusiones sean elaborados por el equipo. Busquen la palabra `PENDIENTE` para no dejar ninguno. Este archivo es la fuente: el entregable es el **PDF** exportado de aquí.
-
 ---
 
 ## 1. Descripción del problema y requerimientos implementados
@@ -324,7 +322,7 @@ El nodo B queda desconectado de la lista y el tamaño disminuye de tres a dos el
 
 *Responsable: Scarllys.*
 
-Al registrar, se normaliza el ID y se inserta en el árbol; si la clave ya existe, el propio árbol lo detecta y se lanza `IdDuplicadoError` (no hace falta un conjunto aparte). Luego se agrega la solicitud al final de la lista de su estado y se guarda en ella una referencia a su nodo (`nodo_lista`), lo que permite moverla entre listas en O(1) sin búsquedas adicionales. La normalización convierte cualquier entrada (incluso enteros o texto con espacios) a texto sin espacios extremos antes de buscar o insertar, evitando errores de tipo en las comparaciones del árbol.
+Al registrar, se normaliza el ID y se inserta en el árbol; si la clave ya existe, el propio árbol lo detecta y se lanza `IdDuplicadoError` (no hace falta un conjunto aparte). Luego se agrega la solicitud al final de la lista de su estado y se guarda en ella una referencia a su nodo (`nodo_lista`), lo que permite moverla entre listas en O(1) sin búsquedas adicionales. La normalización convierte cualquier entrada (incluso enteros o texto con espacios) a texto sin espacios antes de buscar o insertar, evitando errores de tipo en las comparaciones del árbol.
 
 En cada cambio de estado, primero se valida con `Solicitud.cambiar_estado`; si falla, no se modifica ninguna estructura. Si es válido, se mueve el nodo de la lista vieja a la nueva, se actualizan los contadores y se apila el evento en el historial.
 
@@ -539,8 +537,6 @@ OK
 ## 8. Conclusiones
 
 ### 8.1 Cumplimiento, ventajas y mejoras
-
-> **[PENDIENTE — equipo]** Las conclusiones las debe escribir el equipo. Puntos que el enunciado pide cubrir: (a) **cumplimiento:** qué requerimientos de la sección 1.3 quedaron implementados y cómo se comprobó; (b) **ventajas** de la arquitectura elegida (árbol + listas por estado + contadores + pila) frente a alternativas simples; (c) **posibles mejoras** (por ejemplo, tratar el ID como número, reinsertar según la fecha de registro al deshacer, acotar el tamaño del historial).### 8.1 Cumplimiento, ventajas y mejoras
 
 **Cumplimiento.** Se implementaron todos los requerimientos de la sección 1.3: registrar con validación de ID único, consultar por ID, cambiar de estado respetando las transiciones válidas, cancelar solicitudes no resueltas, seleccionar la siguiente pendiente por orden de llegada, listar por estado, listar ordenado por ID y mostrar el resumen. También se implementaron los dos valores agregados: deshacer el último cambio de estado y persistencia en CSV. El cumplimiento se comprobó de tres formas: con 76 pruebas unitarias que pasan (casos normales, límite y de error), con una cobertura total del 95 % y con la sesión de demostración del menú de la sección 7.4, donde se probaron IDs inexistentes y duplicados, solicitudes cerradas, transiciones no permitidas y entradas inválidas sin que el programa se cerrara.
 
