@@ -1,0 +1,5 @@
+id,fecha_hora,solicitante,tipo,descripcion,estado
+103,2026-12-15T08:15:00,Ana Torres,PLATAFORMA,Error de acceso al campus virtual,RESUELTA
+101,2026-12-15T09:00:00,Laura Gomez,CONECTIVIDAD,"Sin Wi-Fi en bloque B, salon 203",PENDIENTE
+104,2026-12-16T10:30:00,Mateo Diaz,SOFTWARE,Instalacion de Python en laboratorio 1,CANCELADA
+102,2026-12-16T14:20:00,Carlos Ruiz,FALLA_EQUIPO,Proyector no enciende en auditorio,EN_ATENCION

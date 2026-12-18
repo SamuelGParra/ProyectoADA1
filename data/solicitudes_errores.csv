@@ -1,0 +1,7 @@
+id,fecha_hora,solicitante,tipo,descripcion,estado
+abc,2026-12-15T08:15:00,Laura Gomez,CONECTIVIDAD,ID no numerico,PENDIENTE
+105,fecha-mala,Carlos Ruiz,FALLA_EQUIPO,Fecha invalida,PENDIENTE
+106,2026-12-16T10:00:00,Ana Torres,SOFTWARE,Solo faltan columnas
+107,2026-12-16T11:00:00,Mateo Diaz,SOFTWARE,Estado desconocido,ABIERTA
+101,2026-12-16T12:00:00,Duplicado,CONECTIVIDAD,ID repetido con demo,PENDIENTE
+108,2026-12-16T13:00:00,Sofia Perez,SOFTWARE,Fila valida tras errores,PENDIENTE
