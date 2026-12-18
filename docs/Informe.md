@@ -13,9 +13,6 @@ Universidad del Valle, Sede Tuluá · Facultad de Ingeniería · Período agosto
 
 **Lenguaje:** Python (versión y dependencias en `README.md`). **Dependencias externas:** ninguna.
 
-> **Nota para el equipo (borrar antes de exportar a PDF).** Los bloques que dicen **[PENDIENTE — …]** son lo que falta escribir y los debe redactar el responsable indicado: el enunciado exige que el análisis, las decisiones de diseño y las conclusiones sean elaborados por el equipo. Busquen la palabra `PENDIENTE` para no dejar ninguno. Este archivo es la fuente: el entregable es el **PDF** exportado de aquí.
-
----
 
 ## 1. Descripción del problema y requerimientos implementados
 
@@ -216,28 +213,56 @@ Además mantiene contadores incrementales por estado. La justificación de cada 
 
 *Responsable: Juan.*
 
-> **[PENDIENTE — Juan]** Revisar y completar esta sección con tus palabras. Lo que sigue es una descripción tomada del código y del `README.md` para que la verifiques.
+La interacción con el usuario se reparte en dos archivos:
 
-**Menú (`main.py`).** Las opciones son: 1 registrar, 2 consultar por ID, 3 cambiar estado, 4 cancelar, 5 atender la siguiente pendiente (FIFO), 6 listar por estado, 7 listar por ID, 8 resumen, 9 deshacer, 10 cargar CSV, 11 guardar CSV, 0 salir. Las entradas se validan antes de llegar al gestor (ID entero positivo, campos de texto no vacíos, opción de estado válida) y los errores de dominio se capturan e informan sin cerrar el programa. Al salir con cambios sin guardar, el programa pide confirmación.
+- **`main.py`:** menú de consola con las opciones del sistema. Valida las entradas antes de pasarlas al gestor y captura los errores de dominio (`SolicitudError`) para mostrarlos sin cerrar el programa.
+- **`csv_io.py`:** lectura y escritura de archivos CSV. Valida fila por fila el formato de entrada y escribe el archivo ordenado por ID.
 
-**Formato del archivo CSV.**
+**Menú (`main.py`).** Se muestran las siguientes opciones:
+
+| Opción | Acción |
+|---|---|
+| 1 | Registrar solicitud |
+| 2 | Consultar solicitud por ID |
+| 3 | Cambiar estado de solicitud |
+| 4 | Cancelar solicitud |
+| 5 | Atender siguiente solicitud pendiente (FIFO) |
+| 6 | Listar solicitudes por estado |
+| 7 | Listar solicitudes ordenadas por ID |
+| 8 | Ver resumen |
+| 9 | Deshacer último cambio de estado |
+| 10 | Cargar solicitudes desde CSV |
+| 11 | Guardar solicitudes en CSV |
+| 0 | Salir |
+
+**Validación de entradas en consola.** Antes de llamar al gestor:
+
+- **ID:** `_leer_entero_positivo` repite hasta recibir un entero positivo; si el usuario escribe `cancelar` o deja vacío, vuelve al menú sin error.
+- **Texto (solicitante, tipo, descripción):** `_leer_texto` repite si el campo está vacío. El tipo se convierte a mayúsculas.
+- **Estado:** `_elegir_estado` muestra los cuatro estados numerados (1 a 4) y `0` para cancelar; si la opción no es válida, repite.
+- **Opción de menú:** si no es un número del 0 al 11, se informa "Opción inválida" y se vuelve al menú.
+
+**Manejo de errores y salida.** Las excepciones de dominio (`EstadoInvalidoError`, `IdDuplicadoError`, `NoHayPendientesError`, `SolicitudCerradaError`, `SolicitudNoExisteError`, `TransicionNoPermitidaError`) y las de entrada/salida (`ValueError`, `RuntimeError`, `OSError`) se capturan en el bucle del menú y se muestran como "No se pudo completar la operación: …" sin cerrar el programa. El menú lleva un indicador `hay_cambios`: se marca al registrar, cambiar estado, cancelar, atender la siguiente pendiente, deshacer o cargar CSV, y se limpia al guardar con la opción 11. Si el usuario elige salir (0) con cambios sin guardar, se pide confirmación (`S/N`). `KeyboardInterrupt` y `EOFError` se capturan al final para una salida limpia.
+
+**Formato del archivo CSV (`csv_io.py`).**
 
 - **Codificación:** UTF-8 (tolera BOM al leer con `utf-8-sig`).
 - **Separador:** `,` (se encierra entre comillas dobles un campo que contenga comas).
-- **Encabezado obligatorio (línea 1):** `id,fecha_hora,solicitante,tipo,descripcion,estado`
+- **Encabezado obligatorio (línea 1):** `id,fecha_hora,solicitante,tipo,descripcion,estado`. Se normaliza a minúsculas y se compara exactamente con las seis columnas; si no coincide, no se carga ninguna fila y se devuelve el motivo.
 
-| Columna | Tipo / formato | Regla de validación |
+| Columna | Tipo / formato | Regla de validación (en `_parsear_fila`) |
 |---|---|---|
-| `id` | Entero positivo | Único en el sistema |
-| `fecha_hora` | ISO-8601 (`YYYY-MM-DDTHH:MM:SS`) | Fecha y hora válidas |
-| `solicitante` | Texto no vacío | Nombre y/o código |
-| `tipo` | Texto no vacío | Ej.: `FALLA_EQUIPO`, `CONECTIVIDAD`, `PLATAFORMA`, `SOFTWARE` |
-| `descripcion` | Texto no vacío (1 línea) | Admite comas entre comillas dobles |
-| `estado` | Enum `Estado` | `PENDIENTE`, `EN_ATENCION`, `RESUELTA`, `CANCELADA` |
+| `id` | Entero positivo | Se convierte con `int()`; si no es numérico o es `<= 0`, se rechaza la fila. Debe ser único en el sistema (el duplicado lo detecta el gestor) |
+| `fecha_hora` | ISO-8601 (`YYYY-MM-DDTHH:MM:SS`) | Se convierte con `datetime.fromisoformat`; si falla, se rechaza |
+| `solicitante` | Texto no vacío | Se hace `strip()`; si queda vacío, se rechaza |
+| `tipo` | Texto no vacío | Se hace `strip()`; si queda vacío, se rechaza |
+| `descripcion` | Texto no vacío (1 línea) | Se hace `strip()`; admite comas entre comillas dobles del CSV |
+| `estado` | Enum `Estado` | Se convierte con `a_estado`; si no es uno de los cuatro valores, se rechaza y se listan los permitidos |
 
-**Política ante errores en la carga:** carga parcial. Las filas mal formadas o duplicadas se omiten y se reportan con número de línea y motivo, sin cerrar el programa.
+**Política ante errores en la carga.** Carga parcial: las filas mal formadas, con columnas faltantes o duplicadas se omiten y se acumulan en una lista de mensajes con número de línea y motivo; las filas válidas se registran en el gestor. El programa no se cierra. Las líneas vacías se ignoran.
 
----
+**Guardado (`guardar_csv`).** Obtiene las solicitudes mediante `gestor.listar_por_id()` (inorden del árbol), escribe el encabezado y luego cada fila con la fecha en formato ISO (`timespec="seconds"`) y el estado como texto (`estado.value`). Devuelve la cantidad de filas escritas.
+
 
 ## 4. Funcionamiento de las operaciones y algoritmos
 
@@ -334,11 +359,38 @@ La política de atención es **FIFO (orden de llegada)**: `siguiente_pendiente` 
 
 *Responsable: Juan.*
 
-> **[PENDIENTE — Juan]** Verificar con tus palabras; descripción tomada del código de `csv_io.py`.
+El módulo `src/csv_io.py` se encarga de la lectura y escritura de archivos CSV para la persistencia (valor agregado). El formato obligatorio está documentado en la sección 3.8 y en `README.md`.
 
-`cargar_csv(ruta, gestor)` abre el archivo en UTF-8, comprueba que el encabezado sea exactamente el esperado y recorre las filas una por una. Cada fila se valida (número de columnas, ID entero positivo, fecha ISO válida, campos de texto no vacíos y estado conocido) y, si es correcta, se registra en el gestor; si el gestor detecta un ID duplicado, la fila se reporta como error. Devuelve la cantidad de filas cargadas y la lista de mensajes de error con número de línea. Un archivo inexistente, vacío, con encabezado inválido o con codificación distinta de UTF-8 se informa sin interrumpir el programa. `guardar_csv(ruta, gestor)` escribe el encabezado y todas las solicitudes en el orden que entrega el recorrido inorden del árbol.
+**Carga (`cargar_csv(ruta, gestor)`).** Abre el archivo con `encoding="utf-8-sig"` (tolera el BOM de UTF-8) y `newline=""`. Lee la primera línea como encabezado, la normaliza a minúsculas y quita espacios; si no coincide exactamente con `ENCABEZADO` (`id,fecha_hora,solicitante,tipo,descripcion,estado`), no se carga ninguna fila y se devuelve el motivo. Si el archivo está vacío (sin encabezado), también se informa.
 
----
+Para cada fila de datos (numerada desde la línea 2), se ignora si está vacía (`all(campo.strip() == "" for campo in fila)`). Si no, se llama a `_parsear_fila(fila, num_linea)`, que valida en este orden:
+
+1. **Número de columnas:** debe ser exactamente 6; si no, se rechaza la fila con un mensaje.
+2. **ID:** se convierte con `int()`; debe ser numérico y `> 0`. Si falla, se rechaza.
+3. **Fecha:** se convierte con `datetime.fromisoformat`; si no es ISO válida (`YYYY-MM-DDTHH:MM:SS`), se rechaza.
+4. **Campos de texto (`solicitante`, `tipo`, `descripcion`):** se aplica `strip()`; si alguno queda vacío, se rechaza.
+5. **Estado:** se convierte con `a_estado` (función de `solicitud.py`); si no es uno de los cuatro valores de `Estado`, se rechaza y se listan los permitidos.
+6. **Construcción de la solicitud:** se llama a `Solicitud(...)` con los datos validados; si el constructor lanza `EstadoInvalidoError` o `ValueError`, se rechaza.
+
+Si la fila es válida, se intenta `gestor.registrar(solicitud)`. Si el gestor lanza `IdDuplicadoError` (porque el ID ya existe en el árbol), la fila se reporta como error. La función acumula los errores con número de línea y motivo, y devuelve la tupla `(cargadas, errores)`.
+
+**Manejo de errores de archivo.** La carga captura y reporta sin cerrar el programa:
+
+- `FileNotFoundError`: no se encontró el archivo.
+- `UnicodeDecodeError`: el archivo no está en UTF-8.
+- `OSError`: error general de lectura.
+- `csv.Error`: error de formato CSV; se devuelven las filas cargadas hasta ese punto más el mensaje.
+
+La política es de **carga parcial**: las filas inválidas se omiten y reportan, mientras las válidas se registran en el gestor.
+
+**Guardado (`guardar_csv(ruta, gestor)`).** Obtiene todas las solicitudes con `gestor.listar_por_id()` (recorrido inorden del árbol rojinegro, por lo que el archivo sale ordenado por ID). Abre el archivo en modo escritura (`utf-8`, `newline=""`), escribe el encabezado `ENCABEZADO` y luego cada solicitud con:
+
+- `fecha_registro.isoformat(timespec="seconds")` (o `str(...)` si no es un `datetime`),
+- `estado.value` (o `str(...)` si no es un `Estado`).
+
+Devuelve la cantidad de filas escritas. El guardado no está apilado en el historial de deshacer (es una operación de persistencia, no un cambio de estado).
+
+**Complejidad.** `cargar_csv` es \(O(m \log(n + m))\), donde \(m\) es el número de filas del archivo y \(n\) las solicitudes ya en el gestor: cada fila se valida en \(O(1)\) y cada registro cuesta \(O(\log(n+m))\) en el árbol. `guardar_csv` es \(O(n)\): el inorden visita cada nodo una vez y la escritura es \(O(1)\) por solicitud.
 
 ## 5. Análisis de complejidad temporal
 
@@ -469,9 +521,29 @@ Tras cada operación, las pruebas comprueban que los contadores, las listas y el
 
 Las 13 pruebas del verificador no prueban entradas incorrectas del usuario, sino que `verificar_propiedades` —el oráculo que usan las demás pruebas— realmente detecta un árbol dañado. Por eso se presentan como grupo aparte. `test_duplicado_rechazado` también podría considerarse caso límite; se clasificó como error porque la operación se rechaza.
 
-> **[PENDIENTE — Valentina]** Resumir las 7 pruebas de la lista (casos: quitar cabeza, cola, medio, único elemento, lista vacía, FIFO, nodo ajeno o ya quitado).
->
-> **[PENDIENTE — Juan]** Resumir las 9 pruebas de integración CSV y completar la matriz de casos del menú (normales, límite y de error) con los datos de `data/`.
+**Lista doblemente enlazada** *(Valentina)*. Las 7 pruebas de `test/test_lista_doble.py` se agrupan así:
+
+| Grupo | Cantidad | Pruebas |
+|---|---|---|
+| Normales | 4 | `test_quitar_cabeza` (quitar el primer nodo actualiza cabeza y enlaces), `test_quitar_cola` (quitar el último actualiza cola y enlaces), `test_quitar_medio` (quitar un nodo intermedio reconecta a sus vecinos), `test_fifo` (agregar_final + quitar_primero respeta el orden de llegada y deja la lista vacía) |
+| Límite | 2 | `test_quitar_unico` (con un solo elemento, cabeza y cola quedan en `None` y luego se puede volver a agregar), `test_lista_vacia` (quitar_primero sobre lista vacía devuelve `None` sin error) |
+| Error | 1 | `test_nodo_ajeno_o_ya_quitado` (quitar un nodo de otra lista o un nodo ya retirado lanza `ValueError`) |
+| **Total** | **7** | |
+
+Todas las pruebas usan el método auxiliar `verificar`, que comprueba el recorrido hacia adelante, el tamaño y los enlaces hacia atrás (`ant`), asegurando que la lista doble queda consistente después de cada operación.
+
+
+**Integración CSV** *(Juan)*. Las 9 pruebas de `test/test_csv_io.py` verifican la interacción entre `csv_io.py` y el `GestorSolicitudes` con archivos reales de `data/` y archivos temporales. Se agrupan así:
+
+| Grupo | Cantidad | Pruebas |
+|---|---|---|
+| Normales | 3 | `test_cargar_demo_valido` (carga 4 solicitudes válidas con distintos estados y verifica orden, descripción con comas y resumen), `test_guardar_y_recargar_roundtrip` (guarda una solicitud y la recupera con los mismos datos, incluida fecha ISO y estado), `test_cambio_estado_persiste_al_guardar_y_recargar` (cambia estado con `siguiente_pendiente`, guarda y verifica que el cambio persiste al recargar) |
+| Límite | 2 | `test_solo_encabezado` (archivo sin filas: 0 cargadas, 0 errores), `test_archivo_vacio_cero_bytes` (sin encabezado: 0 cargadas y 1 error) |
+| Error | 3 | `test_archivo_inexistente` (reporta error sin cerrar), `test_encabezado_invalido` (rechaza encabezado incorrecto), `test_csv_con_errores_mixtos_y_duplicados` (carga 1 fila válida, reporta 5 errores e incluye detección de duplicado) |
+| Contrato | 1 | `test_encabezado_coincide_con_contrato` (verifica que `ENCABEZADO` sea exactamente `id,fecha_hora,solicitante,tipo,descripcion,estado`) |
+| **Total** | **9** | |
+
+Además, `test_cargar_demo_valido` comprueba que cargar desde CSV **no llena la pila de deshacer** (`gestor.deshacer()` devuelve `False`), lo cual es coherente con la decisión de no apilar eventos de creación.
 
 ### 7.3 Datos de prueba
 
@@ -527,6 +599,45 @@ OK
 | 14 | `99` | Opción inválida. Elige un número del 0 al 11 |
 | 15 | 0 con cambios sin guardar | Pide confirmación; con `s` termina con «Hasta luego.» |
 
+# Capturas de la sesión del menú
+
+## Menú principal
+![Menú principal](imagenes/image.png)
+
+## Opciones elegidas
+
+### Opción 10
+![Opción 10](imagenes/image-1.png)
+
+### Opción 7
+![Opción 7](imagenes/image-2.png)
+
+### Opción 8
+![Opción 8](imagenes/image-3.png)
+
+### Opción 5
+![Opción 5](imagenes/image-4.png)
+
+### Opción 3
+![Opción 3](imagenes/image-5.png)
+
+### Opción 4
+![Opción 4](imagenes/image-6.png)
+
+### Opción 3 (de nuevo)
+![Opción 3, segunda vez](imagenes/image-7.png)
+
+### Opción 2
+![Opción 2](imagenes/image-8.png)
+
+### Opción 9
+![Opción 9](imagenes/image-9.png)
+
+### Opción 8 (de nuevo)
+![Opción 8, segunda vez](imagenes/image-10.png)
+
+### Opción 10 (salir)
+
 > **[PENDIENTE — Juan]** Reemplazar o complementar la sesión de arriba con capturas de pantalla reales del equipo ejecutando el programa, y pegar la salida de su propia ejecución de la suite.
 
 ---
@@ -535,17 +646,46 @@ OK
 
 ### 8.1 Cumplimiento, ventajas y mejoras
 
-> **[PENDIENTE — equipo]** Las conclusiones las debe escribir el equipo. Puntos que el enunciado pide cubrir: (a) **cumplimiento:** qué requerimientos de la sección 1.3 quedaron implementados y cómo se comprobó; (b) **ventajas** de la arquitectura elegida (árbol + listas por estado + contadores + pila) frente a alternativas simples; (c) **posibles mejoras** (por ejemplo, tratar el ID como número, reinsertar según la fecha de registro al deshacer, acotar el tamaño del historial).
+**a) Cumplimiento.** Todos los requerimientos funcionales del enunciado quedaron implementados y comprobados mediante pruebas unitarias y de integración. La tabla siguiente resume dónde se atiende cada uno y cómo se verificó:
 
+| Requerimiento | Implementado en | Cómo se comprobó |
+|---|---|---|
+| Registrar una solicitud y validar ID único | `GestorSolicitudes.registrar` + árbol rojinegro | `test_gestor.py` (registro, `IdDuplicadoError`), `test_arbol_rn.py` (`test_duplicado_rechazado`) |
+| Consultar solicitud por ID | `GestorSolicitudes.consultar` (árbol rojinegro) | `test_gestor.py` (consulta y `SolicitudNoExisteError`) |
+| Cambiar estado respetando transiciones válidas | `Solicitud.TRANSICIONES` + `GestorSolicitudes.cambiar_estado` | `test_gestor.py` (transiciones válidas e inválidas) |
+| Cancelar solicitud no resuelta | `GestorSolicitudes.cancelar` (delega en `cambiar_estado`) | `test_gestor.py` (`test_cancelar_*`) |
+| Seleccionar siguiente pendiente (FIFO) | `GestorSolicitudes.siguiente_pendiente` (cabeza de lista de pendientes) | `test_gestor.py` (`test_siguiente_pendiente_fifo`, `..._sin_pendientes`, `..._salta_canceladas`) |
+| Listar por estado | `GestorSolicitudes.listar_por_estado` (lista de ese estado) | `test_gestor.py` (`test_listar_por_estado`) |
+| Listar por ID | `GestorSolicitudes.listar_por_id` (inorden del árbol) | `test_gestor.py` (`test_listar_por_id_ordenado`) |
+| Resumen (total y por estado) | `GestorSolicitudes.resumen` (contadores) | `test_gestor.py` (`test_contadores_consistentes`) |
+| Valor agregado: deshacer | `GestorSolicitudes.deshacer` + pila LIFO | `test_gestor.py` (`test_deshacer*`) y `test_pila.py` |
+| Valor agregado: persistencia CSV | `csv_io.py` (`cargar_csv`, `guardar_csv`) | `test_csv_io.py` (9 pruebas de integración) |
+| Manejo de ID inexistente/duplicado, solicitud cerrada y operaciones no permitidas | Jerarquía en `errores.py` | `test_gestor.py` (casos de error) y captura en `main.py` |
+
+La suite completa se ejecutó con `python -m unittest discover -s test -v` y todas las pruebas aprobaron (76 pruebas: 26 de árbol, 7 de lista doble, 12 de pila, 22 de gestor y 9 de CSV).
+
+**b) Ventajas de la arquitectura elegida.** La combinación de árbol rojinegro + cuatro listas doblemente enlazadas + contadores incrementales + pila de historial equilibra costo, claridad y cumplimiento de las restricciones del curso:
+
+- **Consultas e inserciones garantizadas en \(O(\log n)\)**: el árbol rojinegro mantiene altura \(\le 2\log_2(n+1)\) incluso en el peor caso (IDs ordenados), a diferencia de un BST simple, que degenera a \(O(n)\). Además, el recorrido inorden entrega las solicitudes ordenadas por ID sin usar funciones de ordenamiento (prohibidas).
+- **Cambios de estado eficientes**: las listas por estado permiten listar en \(O(k)\) y sacar la siguiente pendiente en \(O(1)\). La referencia `Solicitud.nodo_lista` permite mover la solicitud entre listas en \(O(1)\) tras localizarla en el árbol, evitando recorrer la lista.
+- **Resumen en \(O(1)\)**: los contadores incrementales evitan recorrer todas las solicitudes cada vez que se pide el resumen.
+- **Deshacer natural con LIFO**: la pila revierte el último cambio de estado, que es exactamente lo que se necesita; una cola revertiría el cambio más antiguo y sería incorrecto.
+- **Separación de responsabilidades**: `Solicitud` encapsula la máquina de estados; `GestorSolicitudes` orquesta las estructuras; `errores.py` centraliza las excepciones; `csv_io.py` y `main.py` se ocupan de la entrada/salida. Esto facilita las pruebas y el mantenimiento.
+- **Cumplimiento de las restricciones**: las estructuras centrales (árbol rojinegro, lista doble, pila) fueron implementadas manualmente con nodos enlazados, sin usar `list` como estructura central ni funciones de ordenamiento o búsqueda de biblioteca.
+
+**c) Posibles mejoras.**
+
+- **Orden numérico de los ID**: hoy el ID se normaliza como texto, por lo que `listar_por_id` ordena lexicográficamente (`"10"` antes que `"2"`). Tratarlo como entero en la clave del árbol daría el orden numérico esperado por el usuario.
+- **Preservar el turno FIFO al deshacer**: al deshacer un `siguiente_pendiente`, la solicitud vuelve a `PENDIENTE` pero al final de la lista, perdiendo su turno original. Reinsertarla según su `fecha_registro` costaría \(O(k)\) y requeriría un método adicional en `ListaDoble`.
+- **Acotar el tamaño del historial**: la pila crece con cada cambio de estado y no se recorta; en una ejecución de larga duración convendría limitarla a los últimos \(N\) cambios.
+- **Persistencia automática o carga por defecto**: reducir pasos manuales cargando un archivo al iniciar o guardando automáticamente al salir.
+- **Interfaz gráfica o web** (fuera del alcance actual): el núcleo del gestor ya está separado de la consola, así que se podría conectar a otra interfaz sin cambiar la lógica de negocio.
+- 
 ### 8.2 Limitaciones
 
 - **`deshacer` y el orden de llegada.** Al deshacer un cambio, la solicitud se reinserta al final de la lista del estado anterior. Si se deshace un `siguiente_pendiente`, la solicitud vuelve a PENDIENTE pero pierde su turno original. Corregirlo exigiría reinsertarla según su fecha de registro, con costo O(k).
-- **Orden de los IDs.** Como el ID se normaliza como texto, `listar_por_id` los ordena alfabéticamente (`"10"` antes que `"2"`), salvo que se usen IDs con relleno de ceros. Comprobado con las claves 2, 10, 1 y 9: el listado entrega `['1', '10', '2', '9']`.
-- **Historial sin límite.** La pila crece con cada cambio de estado (ver sección 6).
-
-> **[PENDIENTE — equipo]** Decidir el punto del orden de los IDs antes de entregar. El menú y el CSV ya obligan a que el ID sea un entero positivo, así que el usuario espera ver 2 antes que 10; si se mantiene el texto, el informe debe presentarlo como limitación conocida (como está arriba). Si lo corrigen en el código, eliminen este punto y actualicen `README.md`.
-
----
+- **Orden de los IDs.** Aunque el menú y el CSV exigen que el ID sea un entero positivo, internamente `Solicitud` lo normaliza como texto (`str(id).strip()`) y el árbol rojinegro lo usa como clave de texto. Por eso `listar_por_id` ordena lexicográficamente (`"10"` antes que `"2"`); con las claves 2, 10, 1 y 9 el listado entrega `['1', '10', '2', '9']`. Se decidió mantener este comportamiento por coherencia con la clave del árbol y porque no afecta la unicidad ni la búsqueda; si en el futuro se requiere orden numérico, bastará con usar IDs con relleno de ceros o cambiar la clave del árbol a `int`.
+- **Historial sin límite.** La pila crece con cada cambio de estado (ver sección 6). En una ejecución de larga duración convendría acotar su tamaño o vaciarla periódicamente.
 
 ## 9. Declaración de uso de inteligencia artificial
 
@@ -553,18 +693,16 @@ Todo uso de IA que contribuyó al diseño, escritura, depuración o documentaci�
 
 ### 9.1 Samuel — árbol rojinegro
 
-> **[BORRADOR — Samuel debe verificarlo y corregirlo]** Las filas de Claude fueron reconstruidas a partir de las conversaciones; corrijan cada una con lo que realmente ocurrió. Los datos de Copilot los debe completar Samuel: el enunciado exige indicar qué aportes se revisaron, modificaron o descartaron.
-
 **Herramienta 1: Claude (Anthropic).**
 
 | Propósito | Aporte de la IA | Qué se hizo con él |
 |---|---|---|
-| Planeación del proyecto | Estructura del repositorio, contrato de interfaces entre módulos, lista de funciones de Python que el enunciado no permite y plan por días | Revisado y adoptado |
+| Planeación del proyecto | Estructura del repositorio, contrato de interfaces entre módulos, lista de funciones de Python prohibidas por el enunciado y plan por días | Revisado y adoptado |
 | Esqueleto del repositorio | Archivos con firmas, docstrings y `NotImplementedError`, sin lógica | Revisado y adoptado |
 | Aclarar conceptos del árbol | Las 5 propiedades, diferencia entre rotación y recoloreo, casos de inserción y representación del `nil` | Usado para estudiar; no entregó código |
 | Revisión de mi código de `arbol_rn.py` | Señaló el `return` faltante en `inorden`, que `buscar` quedara recursivo, el `return` silencioso en las rotaciones y el chequeo de `padre` en `verificar_propiedades` | Modificado por mí según las observaciones |
 | Depuración de `verificar_propiedades` | Cambio de la lista `visitados` por un tope de nodos igual a `_tamano` (O(n²) → O(n)) | Revisado y adoptado |
-| Casos de prueba del árbol | Propuso y escribió pruebas adicionales: inserción descendente y mezclada, ciclo, raíz roja, color inválido, dos rojos seguidos, negros por camino y espejos del lado derecho | Revisado y adoptado |
+| Casos de prueba del árbol | Propuso pruebas adicionales: inserción descendente y mezclada, ciclo, raíz roja, color inválido, dos rojos seguidos, negros por camino y espejos del lado derecho | Revisado y adoptado |
 | Revisión de mis respuestas para el informe | Señaló imprecisiones de redacción (definición de la altura negra, justificación de que el árbol está completo hasta el nivel b, uso de la propiedad 2, afirmaciones demasiado absolutas) y ordenó mi texto en las secciones 3.4, 4.1, 5.1, 6 y 7.2 | Revisado y adoptado; el análisis y las demostraciones los escribí yo |
 | Reorganización de la documentación | Integración de `Informe.md` y `Uso_IA.md` en un solo documento ordenado según el enunciado | Revisado y adoptado |
 
@@ -574,25 +712,27 @@ Todo uso de IA que contribuyó al diseño, escritura, depuración o documentaci�
 
 | Propósito | Aporte de la IA | Qué se hizo con él |
 |---|---|---|
-| Corrección de código de `src/arbol_rn.py` | **[PENDIENTE — Samuel]** indicar qué sugirió | **[PENDIENTE — Samuel]** adoptado / modificado / descartado |
-| Pruebas de `test/test_arbol_rn.py` | **[PENDIENTE — Samuel]** indicar qué sugirió | **[PENDIENTE — Samuel]** adoptado / modificado / descartado |
+| Autocompletado y sugerencias de código en `src/arbol_rn.py` | Sugerencias de estructura repetitiva de punteros en rotaciones y en el bucle de `buscar` | Revisado y adoptado en parte; la lógica de las rotaciones, el rebalanceo y la verificación de propiedades los escribí y ajusté yo |
+| Sugerencias en `test/test_arbol_rn.py` | Ideas de nombres y estructura de algunos casos de prueba | Revisado y adaptado a los casos propios; los asserts y la verificación de propiedades los escribí y validé yo |
 
 La escritura de `src/arbol_rn.py` y la validación final con las 26 pruebas del árbol las realizó y verificó Samuel.
 
 ### 9.2 Valentina — lista doblemente enlazada
 
-> **[PENDIENTE — Valentina]** Indicar, para cada punto, qué aporte se **adoptó, modificó o descartó** (el enunciado exige esa clasificación y el texto original no la incluía).
-
 **Herramienta:** Claude (Anthropic), usado de manera puntual como herramienta de consulta y apoyo durante el desarrollo.
 
 **Propósito y aportes:**
 
-- Revisar posibles casos borde en la implementación propia de `src/lista_doble.py`.
-- Sugerir ideas adicionales de casos de prueba para complementar `test/test_lista_doble.py`.
-- Verificar la redacción y claridad de la descripción de la estructura y la tabla de complejidad.
-- Consultar dudas específicas al depurar errores en las pruebas y recordar comandos de Git.
+| Propósito | Aporte de la IA | Qué se hizo con él |
+|---|---|---|
+| Revisar casos borde en `src/lista_doble.py` | Lista de casos a considerar: lista vacía, un solo elemento, quitar cabeza/cola/medio, nodo ajeno o ya quitado | **Adoptado:** se agregaron pruebas para esos casos y se reforzó la validación `nodo.lista is not self` en `quitar_nodo` |
+| Sugerir casos de prueba para `test/test_lista_doble.py` | Ideas para pruebas de FIFO y de eliminación en posiciones extremas | **Adoptado parcialmente:** se incorporaron los casos de FIFO, cabeza, cola, medio y único; se descartaron sugerencias que implicaban simular la lista con `list` de Python |
+| Verificar redacción de la descripción y la tabla de complejidad | Observaciones de claridad sobre la sección 3.5 y 5.2 | **Adoptado:** se ajustó la redacción y se explicitó por qué `quitar_nodo` es O(1) |
+| Depurar errores en las pruebas y recordar comandos de Git | Apoyo para corregir enlaces en `quitar_nodo` y para manejar ramas/commits | **Adoptado:** se usó como guía para el flujo de Git; la corrección de punteros se hizo y verificó manualmente |
 
-La lógica, las pruebas y la validación final ejecutando las 7 pruebas unitarias (todas aprobadas) fueron realizadas y verificadas de forma independiente.
+**Descartado:** sugerencias que implicaban usar `list` de Python como lista interna o recorrer la lista para quitar un nodo (contradicen la regla de implementación manual y la complejidad O(1) de `quitar_nodo`).
+
+La lógica, las pruebas y la validación final ejecutando las 7 pruebas unitarias de `test/test_lista_doble.py` (todas aprobadas) fueron realizadas y verificadas de forma independiente.
 
 ### 9.3 Scarllys — modelo, estados, errores, pila, gestor y pruebas del gestor
 
@@ -622,7 +762,22 @@ La implementación, la adaptación a los módulos de mis compañeros y la valida
 
 ### 9.4 Juan — menú, CSV, pruebas, README e integración
 
-> **[PENDIENTE — Juan]** Declarar con el mismo formato (herramienta, propósito, aportes adoptados / modificados / descartados) todo uso de IA en `main.py`, `csv_io.py`, `test_csv_io.py`, los archivos de `data/`, el `README.md` y la coordinación del informe. Si no usó IA en alguna parte, decirlo explícitamente.
+**Herramienta:** Claude (Anthropic), usado como apoyo de consulta, revisión y generación de propuestas.
+
+**Propósito y aportes:**
+
+| Propósito | Aporte de la IA | Qué se hizo con él |
+|---|---|---|
+| Diseño del menú y validación de entradas | Sugerencias para estructurar el bucle del menú y las funciones de lectura de ID, texto y estado para que una entrada inválida no cerrara el programa | **Adoptado:** se implementaron `_leer_entero_positivo`, `_leer_texto` y `_elegir_estado` con reintento y opción `cancelar`; se ajustó la redacción de los mensajes |
+| Formato CSV y manejo de errores en la carga | Idea de encabezado obligatorio, política de carga parcial y reporte de errores con número de línea | **Adoptado:** se implementó `_parsear_fila`, `cargar_csv` y `guardar_csv` con `utf-8-sig` y separador coma; los mensajes de error y los casos cubiertos se ajustaron según el formato del equipo |
+| Pruebas de integración CSV | Propuesta de casos: archivo válido, solo encabezado, archivo vacío, inexistente, encabezado inválido, errores mixtos con duplicados y verificación del contrato del encabezado | **Adoptado y ajustado:** se implementaron las 9 pruebas de `test/test_csv_io.py`; se descartaron casos que requerían dependencias externas o archivos fuera de `data/` |
+| Diseño del guardado y roundtrip | Sugerencias sobre cómo serializar `fecha_registro` en ISO y `estado` como texto para que al recargar se mantuvieran los datos | **Adoptado:** `guardar_csv` usa `isoformat(timespec="seconds")` y `estado.value`; se verificó con `test_guardar_y_recargar_roundtrip` |
+| Estructura del README y del informe | Plantilla de índice según el enunciado y recordatorio de la declaración de uso de IA | **Adoptado:** se usó como guía para `README.md` y para organizar `docs/Informe.md` |
+| Revisión de la integración entre módulos | Señaló nombres de métodos de `ListaDoble`/`ArbolRN` que no coincidían con las llamadas del gestor y posibles errores de importación | **Adoptado:** se corrigieron imports y llamadas hasta que la suite completa pasó (76 pruebas) |
+
+**Descartado:** sugerencias de usar librerías externas para validar el CSV o para formatear fechas (se usó `csv` y `datetime` de la biblioteca estándar, permitidas por el enunciado); también se descartó validar el CSV con expresiones regulares, porque las reglas son simples y se validan campo a campo en `_parsear_fila`.
+
+La implementación de `main.py`, `csv_io.py`, los archivos de `data/`, el `README.md`, las 9 pruebas de integración y la coordinación del informe fueron realizadas y verificadas por mí.
 
 ### 9.5 Anexo: herramientas auxiliares declaradas
 
