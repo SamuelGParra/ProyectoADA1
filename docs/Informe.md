@@ -638,8 +638,6 @@ OK
 
 ### Opción 10 (salir)
 
-> **[PENDIENTE — Juan]** Reemplazar o complementar la sesión de arriba con capturas de pantalla reales del equipo ejecutando el programa, y pegar la salida de su propia ejecución de la suite.
-
 ---
 
 ## 8. Conclusiones
