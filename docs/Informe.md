@@ -598,8 +598,8 @@ Todo uso de IA que contribuyó al diseño, escritura, depuración o documentaci�
 
 | Propósito | Aporte de la IA | Qué se hizo con él |
 |---|---|---|
-| Corrección de código de `src/arbol_rn.py` | **[PENDIENTE — Samuel]** indicar qué sugirió | **[PENDIENTE — Samuel]** adoptado / modificado / descartado |
-| Pruebas de `test/test_arbol_rn.py` | **[PENDIENTE — Samuel]** indicar qué sugirió | **[PENDIENTE — Samuel]** adoptado / modificado / descartado |
+| Corrección de código de `src/arbol_rn.py` | Sugirió revisar buscar y corregir las rotaciones `_rotar_izq` y `_rotar_der`, prestando atención a los enlaces con los nodos padre. | Modificado y adoptado: ajusté el recorrido de `buscar` y las funciones de rotación, manteniendo las validaciones con `RuntimeError` cuando una operación no es posible. |
+| Pruebas de `test/test_arbol_rn.py` | Sugirió crear pruebas para casos normales, límites, rotaciones, duplicados y errores o corrupciones internas del árbol. | incorporé las pruebas pertinentes y las adapté al diseño y a las reglas del proyecto. |
 
 La escritura de `src/arbol_rn.py` y la validación final con las 26 pruebas del árbol las realizó y verificó Samuel.
 
